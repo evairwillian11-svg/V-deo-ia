@@ -1,1 +1,142 @@
 !DOCTYPE html>...</html>
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Vídeo (10s / 15s)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111318;
+      color: #f3f4f6;
+      margin: 0;
+      padding: 16px;
+    }
+    .caixa {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #1b1f27;
+      padding: 18px;
+      border-radius: 12px;
+    }
+    h1 { font-size: 1.25rem; margin-top: 0; }
+    label { display: block; margin-top: 12px; font-weight: bold; font-size: 0.95rem; }
+    input, textarea, select, button {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #323846;
+      background: #111318;
+      color: #fff;
+      font-size: 1rem;
+    }
+    button {
+      background: #2563eb;
+      border: none;
+      font-weight: bold;
+      margin-top: 16px;
+      cursor: pointer;
+    }
+    img, video {
+      width: 100%;
+      margin-top: 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    #estado {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: #93c5fd;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="caixa">
+    <h1>Imagem para Vídeo (10s / 15s)</h1>
+
+    <label for="imgInput">Imagem inicial</label>
+    <input id="imgInput" type="file" accept="image/*" />
+    <img id="previewImg" alt="Pré-visualização" />
+
+    <label for="promptInput">Prompt (ação, movimento, câmera)</label>
+    <textarea id="promptInput" rows="3" placeholder="Ex.: câmera lenta avançando, luz suave..."></textarea>
+
+    <label for="duracaoSelect">Duração do vídeo</label>
+    <select id="duracaoSelect">
+      <option value="10">10 segundos</option>
+      <option value="15">15 segundos</option>
+    </select>
+
+    <label for="endpointInput">URL do endpoint / API (opcional por agora)</label>
+    <input id="endpointInput" type="text" placeholder="https://seu-endpoint.exemplo/gerar" />
+
+    <button id="btnGerar" type="button">Gerar Vídeo</button>
+
+    <div id="estado">Pronto para configurar.</div>
+    <video id="resultadoVideo" controls></video>
+  </div>
+
+  <script>
+    const ENDPOINT_PADRAO = "";
+    const imgInput = document.getElementById("imgInput");
+    const previewImg = document.getElementById("previewImg");
+    const estado = document.getElementById("estado");
+    const resultadoVideo = document.getElementById("resultadoVideo");
+
+    imgInput.addEventListener("change", () => {
+      const file = imgInput.files[0];
+      if (!file) return;
+      previewImg.src = URL.createObjectURL(file);
+      previewImg.style.display = "block";
+    });
+
+    document.getElementById("btnGerar").addEventListener("click", async () => {
+      const file = imgInput.files[0];
+      const prompt = document.getElementById("promptInput").value.trim();
+      const duracao = Number(document.getElementById("duracaoSelect").value);
+      const url = (document.getElementById("endpointInput").value.trim() || ENDPOINT_PADRAO);
+
+      if (!file) {
+        estado.textContent = "Escolha uma imagem primeiro.";
+        return;
+      }
+      if (!prompt) {
+        estado.textContent = "Escreva um prompt antes de gerar.";
+        return;
+      }
+      if (!url) {
+        estado.textContent =
+          `Interface pronta!\nImagem: ${file.name}\nDuração escolhida: ${duracao}s\n` +
+          "Falta apenas colocar a URL de um serviço/endpoint compatível para gerar o .mp4.";
+        return;
+      }
+
+      estado.textContent = `A enviar imagem e prompt (${duracao}s)...`;
+      resultadoVideo.style.display = "none";
+
+      try {
+        const formData = new FormData();
+        formData.append("image", file);
+        formData.append("prompt", prompt);
+        formData.append("duration", String(duracao));
+
+        const resp = await fetch(url, { method: "POST", body: formData });
+        if (!resp.ok) {
+          throw new Error(`Servidor respondeu com HTTP ${resp.status}`);
+        }
+
+        const blob = await resp.blob();
+        resultadoVideo.src = URL.createObjectURL(blob);
+        resultadoVideo.style.display = "block";
+        estado.textContent = "Vídeo carregado com sucesso.";
+      } catch (err) {
+        estado.textContent = `Erro ao gerar/carregar vídeo: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
